@@ -2,9 +2,9 @@
 /* The launcher: see launcher.h.
  *
  * It draws from files in the game folder, so the game's art stays out of the
- * program: Launcher/logo.png, Launcher/CampaignSelect<Name>.png with an H
- * (selected) and a P (pressed) version beside each, and the Courier Prime font
- * from MM/fonts. Whatever is missing is drawn plainly instead (SDL's own debug
+ * program: CampaignSelect<Name>.png with an H (selected) and a P (pressed)
+ * version beside each, from MM/Interface/Menus/LevelSelect (or a Launcher
+ * folder), logo.png beside them, and the Courier Prime font from MM/fonts. Whatever is missing is drawn plainly instead (SDL's own debug
  * font and flat buttons), so the launcher works with none of them. */
 #include "launcher.h"
 
@@ -200,13 +200,23 @@ struct Entry {
     bool last;
 };
 
-/* The art files for the entries: Launcher/CampaignSelect<Name>.png (+H, +P). */
-void FindArt(SDL_Renderer* r, std::vector<Entry>& entries)
+/* Where the pictures may be, first found first used: the folder Pak Tool
+ * unpacks them to (MM/Interface/Menus/LevelSelect, or under textures), then a
+ * Launcher folder of the user's own. */
+const char* const kArtFolders[] = {
+    "MM/Interface/Menus/LevelSelect",
+    "MM/textures/Interface/Menus/LevelSelect",
+    "Data/MM/Interface/Menus/LevelSelect",
+    "Launcher",
+};
+
+/* The files in a folder under the game folder. */
+std::vector<std::string> ListFolder(const std::string& relative)
 {
     struct Names {
         std::vector<std::string> files;
     } names;
-    const std::string dir = std::string(game_folder_get()) + "/Launcher";
+    const std::string dir = std::string(game_folder_get()) + "/" + relative;
     SDL_EnumerateDirectory(
         dir.c_str(),
         [](void* user, const char*, const char* name) -> SDL_EnumerationResult {
@@ -214,29 +224,41 @@ void FindArt(SDL_Renderer* r, std::vector<Entry>& entries)
             return SDL_ENUM_CONTINUE;
         },
         &names);
-    std::map<std::string, std::string> stems; /* lower-case stem -> file name */
-    for (const std::string& f : names.files) {
-        std::string l = Lower(f);
-        if (l.size() > 4 && l.compare(l.size() - 4, 4, ".png") == 0 && l.rfind("campaignselect", 0) == 0)
-            stems[l.substr(0, l.size() - 4)] = f;
-    }
-    auto isBase = [&](const std::string& s) {
-        const char last = s.back();
-        return !((last == 'h' || last == 'p') && stems.count(s.substr(0, s.size() - 1)));
-    };
-    for (Entry& e : entries) {
-        const std::string want = e.mod.empty() ? "classic" : Plain(e.mod);
-        for (const auto& kv : stems) {
-            if (!isBase(kv.first)) continue;
-            const std::string b = kv.first.substr(strlen("campaignselect"));
-            if (b.empty() || (want.find(b) == std::string::npos && b.find(want) == std::string::npos)) continue;
-            const std::string stem = kv.second.substr(0, kv.second.size() - 4);
-            e.art[0] = LoadTexture(r, "Launcher/" + stem + ".png");
-            e.art[1] = LoadTexture(r, "Launcher/" + stem + "H.png");
-            e.art[2] = LoadTexture(r, "Launcher/" + stem + "P.png");
-            if (!e.art[1]) e.art[1] = e.art[0];
-            if (!e.art[2]) e.art[2] = e.art[1];
-            break;
+    return names.files;
+}
+
+/* The art files for the entries: CampaignSelect<Name>.png (+H, +P). */
+void FindArt(SDL_Renderer* r, std::vector<Entry>& entries)
+{
+    for (const char* folder : kArtFolders) {
+        const std::vector<std::string> files = ListFolder(folder);
+        std::map<std::string, std::string> stems; /* lower-case stem -> file name */
+        for (const std::string& f : files) {
+            std::string l = Lower(f);
+            if (l.size() > 4 && l.compare(l.size() - 4, 4, ".png") == 0 && l.rfind("campaignselect", 0) == 0)
+                stems[l.substr(0, l.size() - 4)] = f;
+        }
+        if (stems.empty()) continue;
+        auto isBase = [&](const std::string& s) {
+            const char last = s.back();
+            return !((last == 'h' || last == 'p') && stems.count(s.substr(0, s.size() - 1)));
+        };
+        for (Entry& e : entries) {
+            if (e.art[0]) continue;
+            const std::string want = e.mod.empty() ? "classic" : Plain(e.mod);
+            for (const auto& kv : stems) {
+                if (!isBase(kv.first)) continue;
+                const std::string b = kv.first.substr(strlen("campaignselect"));
+                if (b.empty() || (want.find(b) == std::string::npos && b.find(want) == std::string::npos)) continue;
+                const std::string stem = std::string(folder) + "/" + kv.second.substr(0, kv.second.size() - 4);
+                e.art[0] = LoadTexture(r, stem + ".png");
+                e.art[1] = LoadTexture(r, stem + "H.png");
+                e.art[2] = LoadTexture(r, stem + "P.png");
+                if (!e.art[1]) e.art[1] = e.art[0];
+                if (!e.art[2]) e.art[2] = e.art[1];
+                SDL_Log("Launcher: %s uses %s", e.label.c_str(), stem.c_str());
+                break;
+            }
         }
     }
 }
@@ -287,7 +309,10 @@ bool IOS_RunLauncher(const std::vector<std::string>& mods, const std::string& la
 
     Courier courier;
     courier.Load(renderer);
-    SDL_Texture* logo = LoadTexture(renderer, "Launcher/logo.png", true);
+    SDL_Texture* logo = NULL;
+    for (const char* folder : kArtFolders) {
+        if (!logo) logo = LoadTexture(renderer, std::string(folder) + "/logo.png", true);
+    }
     std::vector<Entry> entries;
     for (size_t i = 0; i <= mods.size(); i++) {
         Entry e{};

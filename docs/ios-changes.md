@@ -160,10 +160,10 @@ Put a mod in `Documents/Mods/<name>/` with its WADs (for Baz's Mod: its `LegoRR0
 
 ### Launcher pictures
 
-The launcher draws from files you add under `Documents/Launcher/`, so the game's art stays out of the app:
+The launcher draws from files already in your game folder, so the game's art stays out of the app. It looks for them in `MM/Interface/Menus/LevelSelect` (also `MM/textures/Interface/Menus/LevelSelect`, `Data/MM/...`, or a `Launcher` folder of your own), the first that has any:
 
-- `logo.png`: the Rock Raiders logo (its white background is made clear).
 - `CampaignSelectClassic.png`, `...ClassicH.png`, `...ClassicP.png`: the original game's card, normal, selected and pressed.
 - `CampaignSelectBaz.png`, `...BazH.png`, `...BazP.png`: the card for a mod whose folder name contains `baz`. Any other mod uses `CampaignSelect<Name>.png` the same way.
+- `logo.png`: the Rock Raiders logo, in any of those folders (its white background is made clear).
 
 The card that was picked last time shows its selected version. Courier Prime comes from `MM/fonts`. Anything missing is drawn plainly.
