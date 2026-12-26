@@ -176,6 +176,7 @@ int main(int argc, char** argv)
      * which to play before anything loads: the WADs are mounted at start-up.
      * Each version keeps its saves in its own folder. */
     {
+        game_folder_set(files_native_disk_path()); // the launcher reads its pictures and the font from here
         const std::string folder = files_native_disk_path() ? files_native_disk_path() : "";
         const std::vector<std::string> mods = mods_scan(folder);
         if (!mods.empty()) {

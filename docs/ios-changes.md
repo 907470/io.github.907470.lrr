@@ -157,3 +157,13 @@ With Courier Prime installed, the game's text is now drawn from a copy of each f
 ## Mods and the launcher
 
 Put a mod in `Documents/Mods/<name>/` with its WADs (for Baz's Mod: its `LegoRR0.wad` and `LegoRR1.wad`). The next start shows a launcher with a button for the original game and one for each mod. The game's own WADs stay where they are; the mod's files take priority over them. Each mod has its own saves in `Documents/Saves/<name>/`. Remove the `Mods` folder to get rid of the launcher.
+
+### Launcher pictures
+
+The launcher draws from files you add under `Documents/Launcher/`, so the game's art stays out of the app:
+
+- `logo.png`: the Rock Raiders logo (its white background is made clear).
+- `CampaignSelectClassic.png`, `...ClassicH.png`, `...ClassicP.png`: the original game's card, normal, selected and pressed.
+- `CampaignSelectBaz.png`, `...BazH.png`, `...BazP.png`: the card for a mod whose folder name contains `baz`. Any other mod uses `CampaignSelect<Name>.png` the same way.
+
+The card that was picked last time shows its selected version. Courier Prime comes from `MM/fonts`. Anything missing is drawn plainly.
